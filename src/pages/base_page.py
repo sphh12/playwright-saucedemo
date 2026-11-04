@@ -24,7 +24,12 @@ class BasePage(ABC):
 
     @abstractmethod
     def ready_locator(self) -> Locator:
-        """페이지 로드 완료를 판단할 대표 로케이터 — 각 페이지에서 구현."""
+        """페이지 로드 완료를 판단할 대표 로케이터 — 각 페이지에서 구현.
+
+        반드시 **그 페이지에만 있는 요소**여야 한다. 이전 페이지에도 같은 test id 가 있으면
+        화면 전환 전에 판정이 끝나 오판하거나, 여러 개가 잡혀 strict mode 위반으로 즉시 실패한다
+        (예: 상세의 상품명은 목록 상품명과 test id 가 같아 CI 플레이키를 일으켰다 — CHANGELOG 2026-11-04).
+        """
         raise NotImplementedError
 
     def goto(self) -> BasePage:

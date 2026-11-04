@@ -23,8 +23,11 @@ class ProductDetailPage(BasePage):
         self.back_button = page.get_by_test_id("back-to-products")
 
     def ready_locator(self) -> Locator:
-        # 상세 상품명이 보이면 페이지 준비 완료로 판단
-        return self.name
+        # 상세 화면에만 있는 '목록으로 돌아가기' 버튼으로 준비 완료를 판단한다.
+        # 상품명(inventory-item-name)은 목록 화면의 상품명 6개와 test id 가 같아서,
+        # 클릭 직후 화면 전환 전에 검사하면 6개가 잡혀 strict mode 위반으로 즉시 실패했다
+        # (CI 야간 런 플레이키의 원인). 상세 전용 요소는 전환이 끝날 때까지 자동 대기한다.
+        return self.back_button
 
     def add_to_cart(self) -> ProductDetailPage:
         """상세 화면에서 장바구니에 담기."""

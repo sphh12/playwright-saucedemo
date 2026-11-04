@@ -15,6 +15,16 @@
 - [ ] **추가 시나리오**: problem_user / performance_glitch_user 계정 케이스, 상세 페이지 상품별(6종) 파라미터라이즈, 결제 실패/경계값 확장.
 - [ ] **병렬 실행 튜닝**: `pytest -n auto`(xdist) 동작/세션 storage_state 상호작용 점검.
 
+## 2026-11-04
+
+### Fixed
+- **상품 상세 테스트 플레이키 (데일리 레그레션 성공률 42%)**: 최근 30일 스케줄 런 26회 중 15회 실패. 실패는 모두 `test_product_detail.py` 에서 `ProductDetailPage 로드 확인` → `strict mode violation: get_by_test_id("inventory-item-name") resolved to 6 elements` 였다(재시도 2회까지 같은 실패).
+  - **원인**: `ProductDetailPage.ready_locator()` 가 상품명(`inventory-item-name`)이었는데, 이 test id 는 **목록 화면의 상품명 6개와 같다**. 상품 클릭 직후 화면 전환 전에 판정하면 6개가 잡히고, Playwright 는 strict mode 위반을 기다리지 않고 즉시 실패시킨다. 목록 화면에서 직접 확인: 옛 기준은 **0.01초 만에** strict mode 위반으로 실패.
+  - **수정**: 상세 화면에만 있는 `back-to-products` 버튼을 준비 판정 기준으로 변경. 목록 화면에서는 절대 잡히지 않아 전환이 끝날 때까지 자동 대기한다(목록 화면 판정 시 3초 대기 후 timeout — 오탐 없음). 다른 페이지 객체의 `ready_locator()` 6개는 코드상 모두 그 페이지에만 있는 요소(test id)라 같은 문제가 없다. 재발 방지를 위해 `BasePage.ready_locator()` docstring 에 "그 페이지에만 있는 요소여야 한다" 규칙을 명시했다.
+  - 남은 약점(이번 범위 밖): 상세의 `name`/`desc`/`price` 로케이터는 목록과 test id 가 같아 `expect_loaded()` 없이 쓰면 같은 문제가 날 수 있다(상세 전용 컨테이너 test id 가 없어 범위 한정 불가). id 없는 상세(`ITEM NOT FOUND`)도 준비로 판정된다 — 이전 기준도 동일했다.
+  - **검증(로컬, 재시도 없음)**: `test_product_detail.py` 5회 연속 3/3, 전체 28/28 통과, `ruff check` 통과.
+- **데일리 레그레션 재활성화**: 저장소 무활동 60일로 GitHub 이 스케줄 워크플로를 자동 정지(`disabled_inactivity`, 마지막 런 2026-10-30)했다. 위 수정 후 워크플로를 다시 켰다.
+
 ## 2026-08-31
 
 ### Changed
