@@ -15,6 +15,18 @@
 - [ ] **추가 시나리오**: problem_user / performance_glitch_user 계정 케이스, 상세 페이지 상품별(6종) 파라미터라이즈, 결제 실패/경계값 확장.
 - [ ] **병렬 실행 튜닝**: `pytest -n auto`(xdist) 동작/세션 storage_state 상호작용 점검.
 
+## 2026-12-15
+
+### Added
+- **CI 결과 요약(Job Summary)**: 실행 화면 Summary 탭에 전체 · 통과 · 실패 · 건너뜀 · **재시도 후 통과** 수와 실패 사유를 표로 남긴다.
+  그동안 실행 화면에는 ✅ 표시만 있어, 숫자나 `--reruns` 뒤에 숨은 플레이키를 보려면 zip 을 받아 열어야 했다.
+  재시도는 pytest-html 리포트의 테스트별 결과 목록(`['Rerun', 'Passed']`)에서 읽는다
+  (JUnit XML 은 재시도를 같은 테스트 2줄로만 남겨 구분이 안 된다 — 로컬 실측). 요약이 실패해도 잡 결과는 바꾸지 않는다(`continue-on-error`).
+  같은 스크립트(`.github/scripts/report_summary.py`)를 playwright-saucedemo · cypress-saucedemo · appium_saucelabs · maestro_sauceLabs 4곳에 똑같이 두었다 — 고치면 함께 고친다. 테스트 단계가 실패로 끝났는데 결과에 실패가 없으면(기기 연결이 끊겨 중간 종료 등) '중간에 멈췄어요' 경고를 띄우고, 업로드된 파일이 없으면 열라는 안내를 뺀다.
+
+### 검증
+- 로컬: 12-14 예약 실행 리포트(28/28 통과)와 재시도 · 건너뜀이 섞인 시험 리포트로 표 출력 확인. actionlint · YAML 파싱 통과.
+
 ## 2026-11-04
 
 ### Fixed

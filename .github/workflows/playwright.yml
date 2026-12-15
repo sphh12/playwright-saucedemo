@@ -44,9 +44,11 @@ jobs:
 
       # 값에 콜론(:)이 있으면 YAML 이 "키: 값" 구분자로 오인하므로 반드시 따옴표로 감싼다
       - name: "테스트 실행 (CI: 실패 시 2회 재시도)"
+        id: test
         run: python -m pytest --reruns 2
 
       - name: 리포트 업로드 (실패 시에도 항상)
+        id: upload
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -55,3 +57,17 @@ jobs:
             reports/
             test-results/
           retention-days: 30
+
+      # 실행 화면(Summary)에 결과 표를 남긴다 — zip 을 받지 않아도 통과·실패·재시도 수가 보인다.
+      # '재시도 후 통과'를 따로 세어 --reruns 뒤에 숨은 플레이키를 드러낸다.
+      # 요약이 실패해도 잡 결과는 바꾸지 않는다(continue-on-error).
+      - name: 결과 요약 (Job Summary)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: >-
+          python .github/scripts/report_summary.py
+          --title "playwright - saucedemo"
+          --pytest-html reports/report.html
+          --artifact playwright-report --open reports/report.html
+          --artifact-url "${{ steps.upload.outputs.artifact-url }}"
+          --step-outcome "${{ steps.test.outcome }}"
