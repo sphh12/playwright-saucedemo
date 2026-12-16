@@ -59,6 +59,9 @@
   리포트 5.6MB · 요약 "실패 1 · 재시도 후 통과 1" · 열 파일 `allure-report/index.html` 확인. 리포트에서 재시도 탭(2회)과
   trace 뷰어 열기(동작 목록 표시) 확인. `ALLURE` 없이 실행하면 `allure-results/` 가 생기지 않는 것 확인.
   `ruff check` · actionlint · YAML 파싱 통과.
+- 원격: 작업 브랜치 `ci/allure3` 수동 실행 49758579198 ✅ 28/28 — 모든 단계 통과, 아티팩트 `allure-report/index.html` 2.0MB가
+  열림(상단 총계 28 · 통과 28, 페이지 오류 0), 요약 단계가 열 파일로 Allure 리포트를 안내. `main` 빨리 감기(`9a8124c → 1b2f452`) 뒤
+  push 실행 49758986884 ✅ (테스트 · Allure 생성 · 업로드 · 요약 모두 통과).
 
 ### Added
 - **Teams 버튼으로 회귀 테스트 실행** — Teams 채팅방 카드의 버튼(Power Automate)이 보내는 `repository_dispatch` 이벤트 `teams-regression`을 받아 정기 실행과 같은 테스트를 돌린다. 런 제목은 `[Teams] Regression Test`.
