@@ -11,11 +11,40 @@
 아직 하지 않은 작업 (우선순위순). 완료하면 이 목록에서 빼고 아래 날짜 섹션에 기록한다.
 
 - [ ] **CI 시크릿/브라우저 매트릭스**: GitHub Actions에 chromium 외 firefox/webkit 매트릭스 확장, 필요 시 계정 시크릿 주입.
-- [ ] **Allure 리포트 파이프라인**: `ALLURE=true`로 실행 후 `allure serve`/CI 아티팩트 연동 확인.
 - [ ] **추가 시나리오**: problem_user / performance_glitch_user 계정 케이스, 상세 페이지 상품별(6종) 파라미터라이즈, 결제 실패/경계값 확장.
 - [ ] **병렬 실행 튜닝**: `pytest -n auto`(xdist) 동작/세션 storage_state 상호작용 점검.
 
 ## 2026-12-16
+
+### Changed
+- **CI 화면 리포트를 Allure 3 한 파일 리포트로 전환** — 아티팩트의 `allure-report/index.html` 을 더블클릭으로 연다(서버 불필요).
+  - 디버깅: 실패한 시도마다 스크린샷 · 영상 · **trace** 가 리포트에 들어간다. trace 는 `Playwright Trace` 칸의 ↗ 버튼으로
+    trace 뷰어(trace.playwright.dev)에서 바로 열린다(인터넷 필요). 전에는 `trace.zip` 을 내려받아 따로 열어야 했다.
+  - 결과 확인: `--reruns` 재시도가 한 테스트로 묶이고, 재시도에서 통과한 테스트는 "재시도 시 변경됨"으로 표시된다.
+    pytest-html 은 시도마다 행이 따로 나오고 상단 재시도 수도 실제(3회)와 다르게 7로 보였다(로컬 실측).
+  - 첨부는 `conftest.py` 의 makereport 훅이 한다 — pytest-playwright 가 teardown 리포트 `user_properties` 에 남기는 산출물 목록을
+    그대로 읽어 재시도 폴더(`-retry1` …)의 파일이 해당 시도에 붙는다. `ALLURE=true` 일 때만 동작한다.
+  - CI: 테스트 단계에 `ALLURE=true`, Node 22 + `npx --yes allure@3.34.1 generate`(설정 `.github/allure/allurerc.mjs` — 한 파일 · 한국어),
+    업로드에 `allure-report/` 추가, 결과 요약의 "열 파일" 안내를 `allure-report/index.html` 로(없으면 `reports/report.html`).
+    pytest-html `report.html` 은 결과 요약 표의 입력이라 그대로 만든다.
+  - 로컬: `make allure` 를 Allure 2 CLI(Java 필요)에서 `npx allure@3.34.1`(Node 22.18+)로 바꾸고, `make allure-open` 은 파일을 바로 연다.
+  - 문서: `docs/allure-guide.md` 를 새로 쓰고 `docs/ci-guide.md` · `docs/setup-guide.md` · `README.md` 를 맞췄다.
+- **ruff 검사에서 `.github/scripts/report_summary.py` 제외** — 4개 저장소가 공유하는 파일이라 원본과 같게 두려고 뺀다(줄 길이 5건).
+- **코드 리뷰 반영**(내장 리뷰 + Fable 리뷰가 같은 3건을 지적)
+  - 첨부 중 예외(디스크 부족 · 출력 인코딩 등)가 makereport 훅 밖으로 새면 INTERNALERROR 로 남은 테스트가 전부 멈췄다 →
+    산출물마다 예외를 삼키고 `warnings summary` 에 경고로 남긴다(첨부를 일부러 실패시켜 남은 테스트가 계속 도는 것 확인).
+  - Allure 생성 단계(setup-node · generate)에 `continue-on-error: true` — npm 장애 등으로 리포트를 못 만들어도
+    테스트가 다 통과했으면 잡은 초록이다. 이때 요약의 열 파일 안내는 `reports/report.html` 로 바뀐다.
+  - `pytest-playwright>=0.8` → `>=0.10` — 첨부가 0.10 에서 생긴 산출물 목록(user_properties)에 의존한다.
+    0.10 이 Python 3.10 이상을 요구해 `requires-python` · ruff `target-version` 도 3.10 으로 올렸다(CI · Docker 는 3.12).
+  - 워크플로에 `permissions: contents: read` — npx 로 받는 도구가 GITHUB_TOKEN 으로 저장소를 바꾸지 못하게 한다.
+
+### 검증
+- 로컬: 시험용 테스트(항상 실패 1 · 첫 시도만 실패 1, 검증 후 삭제)를 `ALLURE=true python -m pytest --reruns 2` 로 실행 →
+  시도 3번에 각 시도의 스크린샷 · trace · 영상이 붙는 것 확인(파일 해시가 시도마다 다름). 워크플로의 생성 · 요약 단계 명령을 그대로 실행해
+  리포트 5.6MB · 요약 "실패 1 · 재시도 후 통과 1" · 열 파일 `allure-report/index.html` 확인. 리포트에서 재시도 탭(2회)과
+  trace 뷰어 열기(동작 목록 표시) 확인. `ALLURE` 없이 실행하면 `allure-results/` 가 생기지 않는 것 확인.
+  `ruff check` · actionlint · YAML 파싱 통과.
 
 ### Added
 - **Teams 버튼으로 회귀 테스트 실행** — Teams 채팅방 카드의 버튼(Power Automate)이 보내는 `repository_dispatch` 이벤트 `teams-regression`을 받아 정기 실행과 같은 테스트를 돌린다. 런 제목은 `[Teams] Regression Test`.

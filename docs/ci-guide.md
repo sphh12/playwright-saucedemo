@@ -1,7 +1,8 @@
 # CI 가이드 (GitHub Actions)
 
 `.github/workflows/playwright.yml` 이 push / PR / 수동 실행 / 매일 정기 실행 시 전체 테스트를 돌리고
-HTML 리포트(`report.html`)와 실패 산출물(`test-results/`)을 아티팩트로 업로드한다.
+Allure 3 한 파일 리포트(`allure-report/index.html`) · pytest-html 리포트(`report.html`) · 실패 산출물(`test-results/`)을
+아티팩트로 업로드한다.
 
 ## 실행 트리거 4가지
 
@@ -24,19 +25,25 @@ gh run rerun <런ID> --failed       # 실패한 job 만 재실행
 
 1. push / PR / 수동 실행 / 스케줄 중 하나로 워크플로 시작
 2. Python 3.12 설치 → `pip install -e .` → `python -m playwright install --with-deps chromium`
-3. `python -m pytest --reruns 2` 실행 — CI 에서는 실패 시 2회 재시도 (플레이키 완화)
-4. 성공/실패와 무관하게 `report.html` + `test-results/` 를 아티팩트로 업로드 (보관 30일)
+3. `ALLURE=true python -m pytest --reruns 2` 실행 — CI 에서는 실패 시 2회 재시도 (플레이키 완화).
+   실패한 시도마다 스크린샷·영상·trace 가 `allure-results/` 에 첨부된다
+4. Node 22 설치 → `npx --yes allure@3.34.1 generate` 로 Allure 3 한 파일 리포트 생성 (`.github/allure/allurerc.mjs`)
+5. 성공/실패와 무관하게 `allure-report/` + `reports/` + `test-results/` 를 아티팩트로 업로드 (보관 30일)
+6. 실행 화면 Summary 탭에 결과 요약 표(통과 · 실패 · 건너뜀 · 재시도 후 통과) 기록
 
 ## 리포트 확인 방법
 
 GitHub → Actions 탭 → 해당 실행 → Artifacts → `playwright-report` 다운로드 → 압축 해제 후:
 
-- `report.html` : 브라우저로 열면 전체 결과 요약
-- `test-results/<테스트>/trace.zip` : 실패한 테스트의 trace →
+- `allure-report/index.html` : **먼저 여는 파일.** 더블클릭으로 열린다(서버 불필요). 재시도가 한 테스트로 묶이고,
+  실패한 테스트의 `Playwright Trace` 칸 ↗ 버튼을 누르면 trace 뷰어가 새 탭으로 열린다(인터넷 필요).
+  trace 는 타임라인 단위로 각 액션 시점의 DOM/네트워크/콘솔을 되돌려 볼 수 있다. **가장 강력한 디버깅 수단.**
+  자세한 사용법은 `docs/allure-guide.md`
+- `reports/report.html` : pytest-html 리포트 — 결과 요약 표의 입력. 가벼운 목록 확인용
+- `test-results/<테스트>/trace.zip` : 오프라인에서 trace 를 직접 열 때 →
   ```bash
   playwright show-trace <경로>/trace.zip
   ```
-  타임라인 단위로 각 액션 시점의 DOM/네트워크/콘솔을 되돌려 볼 수 있다. **가장 강력한 디버깅 수단.**
 
 ## 자주 쓰는 확장
 

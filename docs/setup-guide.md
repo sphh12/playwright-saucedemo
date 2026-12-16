@@ -8,11 +8,11 @@
 
 | 항목        | 버전/조건            | 확인 명령            |
 | ----------- | -------------------- | -------------------- |
-| Python      | 3.9 이상             | `python --version`   |
+| Python      | 3.10 이상            | `python --version`   |
 | git         | 최신 권장            | `git --version`      |
 | make (선택) | 단축 명령용          | `make --version`     |
 | Docker (선택) | 컨테이너 실행 시   | `docker --version`   |
-| Allure CLI (선택) | Allure 리포트 시 | `allure --version` |
+| Node.js 22.18+ (선택) | 로컬 Allure 리포트 생성 시 (`make allure`) | `node --version` |
 
 > **Windows 에서 make**: 기본 설치되지 않는다.
 >

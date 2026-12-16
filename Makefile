@@ -43,11 +43,11 @@ format:             ## 코드 포맷 (ruff format)
 lint:               ## 정적 검사 (ruff check)
 	$(PY) -m ruff check .
 
-allure:             ## Allure 결과 생성 후 리포트 생성 (ALLURE=true 로 테스트 실행 필요)
-	allure generate allure-results --clean -o allure-report
+allure:             ## Allure 3 한 파일 리포트 생성 (ALLURE=true 로 테스트 실행 필요 · Node 22.18+ · CI 와 같은 버전)
+	npx --yes allure@3.34.1 generate allure-results -c .github/allure/allurerc.mjs -o allure-report --clean
 
-allure-open:        ## Allure 리포트 열기
-	allure open allure-report
+allure-open:        ## Allure 리포트 열기 (allure-report/index.html — 서버 없이 열린다)
+	$(PY) -c "import webbrowser, pathlib; webbrowser.open(pathlib.Path('allure-report/index.html').resolve().as_uri())"
 
 docker-test:        ## Docker 컨테이너에서 전체 테스트
 	docker compose run --rm test

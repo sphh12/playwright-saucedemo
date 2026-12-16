@@ -35,7 +35,7 @@ Cypress(JS) 로 작성돼 있던 SwagLabs 시나리오를 Page Object Model 기�
 | 테스트 러너 | pytest + pytest-playwright (Python)                      |
 | 패턴        | Page Object Model (클래스 상속 + 컴포넌트 컴포지션)      |
 | 설정 주입   | python-dotenv (`.env`) + `config/environments.py`        |
-| 리포트      | pytest-html(`report.html`) + trace / Allure(옵션)        |
+| 리포트      | Allure 3 한 파일 리포트(CI 기본, trace 첨부) + pytest-html |
 | CI          | GitHub Actions (`.github/workflows/playwright.yml`)      |
 | 컨테이너    | Docker + docker-compose                                  |
 | 코드 품질   | ruff (format + lint)                                     |
@@ -48,7 +48,7 @@ Cypress(JS) 로 작성돼 있던 SwagLabs 시나리오를 Page Object Model 기�
 > 전체 세팅 절차는 통합 가이드 **[`docs/setup-guide.md`](docs/setup-guide.md)** 를 따른다.
 
 ```bash
-# 1. 가상환경 생성 + 활성화 (Python 3.9+)
+# 1. 가상환경 생성 + 활성화 (Python 3.10+)
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
@@ -93,7 +93,7 @@ pytest
 | `make format`        | `ruff format .`                    | 코드 포맷                                     |
 | `make lint`          | `ruff check .`                     | 정적 검사                                     |
 | `make docker-test`   | `docker compose run --rm test`     | Docker 컨테이너에서 전체 테스트               |
-| `make allure`        | `allure generate ...`              | Allure 리포트 생성 (옵션 — `docs/allure-guide.md`) |
+| `make allure`        | `npx allure@3.34.1 generate ...`   | Allure 3 리포트 생성 (`ALLURE=true` 실행 후 — `docs/allure-guide.md`) |
 
 > `make` 없이 직접 실행할 때는 위 "실제 명령" 열을 그대로 쓰면 된다. (가상환경 활성화 상태 기준)
 
@@ -103,7 +103,7 @@ pytest
 playwright-saucedemo/
 ├── pyproject.toml              # 의존성 + pytest 설정(마커/addopts) + ruff 설정
 ├── Makefile                    # 실행 단축 명령
-├── conftest.py                 # 루트: base_url/공통 컨텍스트 옵션 + 실패 시 콘솔 로그 첨부 + Allure 토글
+├── conftest.py                 # 루트: base_url/공통 컨텍스트 옵션 + 실패 시 콘솔 로그·산출물 Allure 첨부 + Allure 토글
 ├── config/
 │   └── environments.py         # 환경 정의 맵 — TEST_ENV/.env 로 대상 환경 선택 (기본 saucedemo)
 ├── src/
@@ -115,6 +115,8 @@ playwright-saucedemo/
 │   └── test_*.py               # login/inventory/product_detail/cart/checkout/menu/purchase/smoke
 ├── docs/                       # 상세 가이드 문서 (아래 인덱스)
 ├── .github/workflows/          # CI (push/PR 시 자동 실행 + 리포트 아티팩트)
+├── .github/allure/allurerc.mjs # Allure 3 리포트 설정 (한 파일 · 한국어 화면 — CI·make allure 공용)
+├── .github/scripts/            # CI 결과 요약 표(Job Summary) 스크립트
 ├── Dockerfile / docker-compose.yml / .dockerignore
 ├── CLAUDE.md / GIT_RULES.md    # AI 작업 규칙 / git 규칙
 ├── .editorconfig / .gitattributes
@@ -139,5 +141,5 @@ playwright-saucedemo/
 | `docs/setup-guide.md`       | 환경 세팅 통합 가이드 (설치·검증·환경/시크릿 관리) |
 | `docs/ci-guide.md`          | GitHub Actions CI 가이드 및 확장 방법        |
 | `docs/docker-guide.md`      | Docker 실행 가이드                           |
-| `docs/allure-guide.md`      | Allure 리포트 사용법 (옵션)                  |
+| `docs/allure-guide.md`      | Allure 3 리포트 보는 법 · 로컬 생성          |
 | `docs/troubleshooting.md`   | 자주 겪는 문제 해결                          |

@@ -4,13 +4,16 @@ JS 템플릿(playwright.config.ts + src/fixtures/test.ts)의 다음을 pytest-pl
 - use.locale / timezoneId          → browser_context_args 오버라이드
 - use.trace/screenshot/video       → pyproject.toml 의 addopts (--tracing/--screenshot/--video)
 - expect.timeout                   → expect.set_options(timeout=...)
-- reporter(html) / Allure(옵션)    → pytest-html(addopts) + ALLURE=true 시 allure-results 활성화
+- reporter(html) / Allure          → pytest-html(addopts) + ALLURE=true 시 allure-results 활성화
+                                     (CI 는 ALLURE=true — 실패 시도의 스크린샷·영상·trace 를 Allure 에 첨부)
 - src/fixtures/test.ts 의 consoleLogs auto fixture → capture_console autouse fixture
 """
 
 from __future__ import annotations
 
 import os
+import warnings
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -67,6 +70,53 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo):
     outcome = yield
     rep = outcome.get_result()
     setattr(item, f"rep_{rep.when}", rep)
+    if rep.when == "teardown":
+        _attach_playwright_artifacts_to_allure(item, rep)
+
+
+# pytest-playwright 산출물 종류 → (Allure 첨부 이름, MIME, 확장자).
+# trace 는 이 MIME 을 보고 Allure 3 가 'Playwright Trace' 칸과 trace 뷰어 열기 버튼(↗)을 보여 준다.
+_ALLURE_ARTIFACT_TYPES = {
+    "playwright_screenshot": ("실패 스크린샷", "image/png", "png"),
+    "playwright_video": ("실패 영상", "video/webm", "webm"),
+    "playwright_trace": ("Playwright trace", "application/vnd.allure.playwright-trace", "zip"),
+}
+
+
+def _attach_playwright_artifacts_to_allure(item: pytest.Item, rep: pytest.TestReport) -> None:
+    """실패한 시도에서 pytest-playwright 가 남긴 스크린샷·영상·trace 를 Allure 결과에 붙인다.
+
+    pytest-playwright(0.10+)는 남긴 산출물을 teardown 리포트의 user_properties 에 ("playwright_<종류>", 경로)로 넣는다.
+    재시도마다 폴더가 다르므로(-retry1 …) 이 목록을 그대로 쓰면 시도별 산출물이 그 시도에 정확히 붙는다.
+    pytest-playwright 의 makereport 훅이 trylast 라서, 이 훅의 yield 뒤에서는 목록이 이미 채워져 있다.
+    """
+    if not getattr(item.config.option, "allure_report_dir", None):
+        return  # Allure 를 켜지 않은 실행(로컬 기본)은 건너뛴다
+    artifacts = [(key, value) for key, value in rep.user_properties if key in _ALLURE_ARTIFACT_TYPES]
+    if not artifacts:
+        return
+    try:
+        import allure
+    except ImportError:  # pragma: no cover - allure-pytest 미설치 시 무시
+        return
+
+    # 경로는 pytest 를 시작한 폴더 기준 상대 경로(폴더 밖이면 절대 경로)로 들어온다
+    base_dir = item.config.invocation_params.dir
+    for key, raw_path in artifacts:
+        name, mime_type, extension = _ALLURE_ARTIFACT_TYPES[key]
+        path = Path(base_dir, raw_path)
+        # 이 함수는 makereport 훅 안에서 돈다 — 여기서 예외가 새면 INTERNALERROR 로 남은 테스트가 전부 멈춘다.
+        # 첨부는 디버깅 보조라서 실패해도(디스크 부족·출력 인코딩 등) 테스트 실행은 계속되게 삼키고 기록만 남긴다.
+        try:
+            if not path.is_file():
+                print(f"[allure] 첨부 건너뜀 - 파일 없음: {path}")
+                continue
+            allure.attach.file(str(path), name=name, attachment_type=mime_type, extension=extension)
+            print(f"[allure] 첨부: {name} <- {path.relative_to(base_dir) if path.is_relative_to(base_dir) else path}")
+        except Exception as error:  # noqa: BLE001 - 첨부 실패가 테스트 실행을 멈추면 안 된다
+            # print 자체가 실패 원인일 수 있으므로 경고로 남긴다
+            # — 실행 끝 'warnings summary' 에 테스트 이름과 함께 보인다
+            warnings.warn(f"[allure] 첨부 실패 - {key}: {path} ({error!r})", stacklevel=1)
 
 
 @pytest.fixture(autouse=True)
